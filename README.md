@@ -1,103 +1,115 @@
 # Baccarat
 
-A single-player, offline-friendly Baccarat game built with HTML, CSS,
-and vanilla JavaScript. The project is being developed as a browser game
-first, with the possibility of packaging it for Android and iOS later.
+A single-player, offline-friendly Baccarat game built with HTML, CSS, JavaScript, Fastjs, and Vite.
 
-> **Project status:** In development. The game engine foundation is
-> being built before the complete interface and betting flow are
-> connected.
+The project is being developed as a browser-based casino game, with the possibility of packaging it for Android and iOS using Capacitor in the future.
+
+> **Project status:** In development. The core game engine is being built incrementally, with the first Fastjs-powered interface interactions implemented.
 
 ## Features
 
-### Implemented foundation
+### Implemented Foundation
 
--   Vite development environment using vanilla JavaScript.
--   Card model with suit, rank, Baccarat points, and unique card IDs.
--   Multi-deck shoe creation (eight decks by default).
--   Fisher--Yates deck shuffling and controlled card drawing.
--   Game state for Player and Banker hands, discard pile, current bet,
-    and round.
--   Explicit game phases and guarded phase transitions.
--   Dealer logic for initial dealing and Baccarat third-card rules.
--   Settlement logic for determining the winner and evaluating a bet.
--   Card integrity validation during development.
+- Vite development environment.
+- Fastjs (`jsfast`) integration for DOM manipulation and event handling.
+- Interactive betting interface.
+- Chip selection and betting position selection.
+- Dynamic bet display.
+- Clear bet functionality.
+- Game status updates.
+- Card model with suit, rank, Baccarat points, and unique card IDs.
+- Multi-deck shoe creation (eight decks by default).
+- Fisher-Yates deck shuffling and controlled card drawing.
+- Game state for Player and Banker hands, discard pile, current bet, and round.
+- Explicit game phases and guarded phase transitions.
+- Dealer logic for initial dealing and Baccarat third-card rules.
+- Settlement logic for determining the winner and evaluating bets.
+- Betting engine foundation for managing player balance and wagers.
+- Card integrity validation during development.
 
-### Planned
+### Planned Features
 
--   Connect the game engine to the table interface.
--   Betting controls, balance management, and chip selection.
--   Card animations and sound effects.
--   Round history and persistent local settings.
--   Improved automated tests.
--   Optional Progressive Web App support and native packaging with
-    Capacitor.
+- Connect the BettingEngine to the visual betting interface.
+- Integrate the GameController with all game engine modules.
+- Complete round lifecycle and balance settlement.
+- Dynamic card rendering and dealing animations.
+- Sound effects.
+- Round history.
+- Persistent player balance and local settings.
+- Improved automated testing.
+- Progressive Web App support.
+- Optional Android and iOS packaging using Capacitor.
 
-## Tech stack
+## Technology Stack
 
--   HTML5
--   CSS3
--   Vanilla JavaScript (ES modules)
--   [Vite](https://vite.dev/) for local development and builds
+- **HTML5** — Game structure.
+- **CSS3** — Casino table design and visual presentation.
+- **JavaScript ES Modules** — Game logic and application structure.
+- **Fastjs (`jsfast`)** — DOM manipulation and event handling.
+- **Vite** — Development server and production build.
 
-No backend is required for the intended single-player offline
-experience.
+No backend is required for the intended single-player offline experience.
 
-## Getting started
+## Getting Started
 
 ### Requirements
 
--   Node.js (LTS recommended)
--   npm
+- Node.js (LTS recommended).
+- npm.
 
-### Install
+### Installation
 
-Clone the repository and install its dependencies:
+Clone the repository:
 
-``` bash
-git clone https://github.com/YOUR_USERNAME/baccarat.git
-cd baccarat
+```bash
+git clone https://github.com/geoffembuscad0/simple-baccarat-game.git
+cd simple-baccarat-game
+```
+
+Install dependencies:
+
+```bash
 npm install
 ```
 
-Replace `YOUR_USERNAME` with your GitHub username and adjust the
-repository name if necessary.
+### Run Locally
 
-### Run locally
+Start the Vite development server:
 
-``` bash
+```bash
 npm run dev
 ```
 
-Vite will print a local development URL, usually:
+Vite will provide a local development URL, usually:
 
-``` text
+```text
 http://localhost:5173
 ```
 
-Open that address in your browser.
+Open the address in your browser.
 
-### Build for production
+### Production Build
 
-``` bash
+Build the project:
+
+```bash
 npm run build
 ```
 
 The production files will be generated in the `dist/` directory.
 
-To preview the production build locally:
+Preview the production build:
 
-``` bash
+```bash
 npm run preview
 ```
 
-## Project structure
+## Project Structure
 
-The structure below describes the intended organization as the game
-engine grows. Some planned modules may not exist in the repository yet.
+The project follows a modular architecture that separates game logic, interface components, and supporting services.
 
-``` text
-baccarat/
+```text
+simple-baccarat-game/
 ├── public/
 │   └── sounds/
 ├── src/
@@ -115,7 +127,8 @@ baccarat/
 │   │   │   ├── GamePhase.js
 │   │   │   ├── GameState.js
 │   │   │   ├── DealerCPU.js
-│   │   │   └── SettlementEngine.js
+│   │   │   ├── SettlementEngine.js
+│   │   │   └── BettingEngine.js
 │   │   ├── components/
 │   │   │   ├── Card.js
 │   │   │   ├── GameTable.js
@@ -128,18 +141,34 @@ baccarat/
 │   └── style.css
 ├── index.html
 ├── package.json
+├── package-lock.json
 └── vite.config.js
 ```
 
-The engine's `Card.js` represents a playing card as data. The
-`components/Card.js` module is intended to render that card in the
-browser; these are separate responsibilities.
+*Note: Some directories and modules shown above represent planned architecture and may not yet exist in the repository.*
 
-## Game flow
+## Game Architecture
 
-The current phase model is:
+The application is organized around independent modules with specific responsibilities.
 
-``` text
+| Module | Responsibility |
+|---|---|
+| Card | Represents an individual playing card. |
+| DeckManager | Creates, shuffles, and distributes cards. |
+| GameState | Maintains the current state of the game. |
+| GamePhase | Defines the available game phases and transitions. |
+| DealerCPU | Executes Baccarat dealing rules. |
+| BettingEngine | Manages player balance, wagers, and refunds. |
+| SettlementEngine | Determines the winner and calculates bet payouts. |
+| GameController | Coordinates the entire game lifecycle. |
+| Fastjs DOM | Handles interface interactions and updates. |
+| main.js | Initializes the application. |
+
+### Game Flow
+
+The intended game lifecycle follows these phases:
+
+```text
 IDLE
   |
   v
@@ -163,146 +192,152 @@ ROUND_END
   +------> BETTING (next round)
 ```
 
-The Player and Banker phases are internal rule-evaluation steps.
-Baccarat does not give either hand a discretionary choice to hit or
-stand; the dealing rules determine whether a third card is drawn.
+The Player and Banker turns are automatic rule-evaluation phases. Baccarat does not allow discretionary hit-or-stand decisions.
 
-## Baccarat rules
+## Baccarat Rules
 
-### Card values
+### Card Values
 
--   Ace = 1 point.
--   Cards 2 through 9 = face value.
--   10, Jack, Queen, and King = 0 points.
--   A hand's Baccarat total is the final digit of the sum of its card
-    points.
+- Ace = 1 point.
+- Cards 2 through 9 = face value.
+- 10, Jack, Queen, and King = 0 points.
+- A hand's Baccarat total is the final digit of the sum of its card points.
 
-For example, a hand with 7 and 8 totals 5 because 15 is reduced to its
-final digit.
+For example:
 
-### Initial deal
+```text
+7 + 8 = 15
+
+Baccarat Total = 5
+```
+
+### Initial Deal
 
 Cards are dealt in this order:
 
-1.  Player
-2.  Banker
-3.  Player
-4.  Banker
+1. Player.
+2. Banker.
+3. Player.
+4. Banker.
 
 ### Natural
 
-If either initial two-card hand totals 8 or 9, neither hand draws a
-third card.
+If either initial two-card hand totals 8 or 9, neither hand draws a third card.
 
-### Player third-card rule
+### Player Third-Card Rule
 
--   Player draws on totals 0--5.
--   Player stands on totals 6--7.
+- Player draws on totals 0–5.
+- Player stands on totals 6–7.
 
-### Banker third-card rule
+### Banker Third-Card Rule
 
-If Player stands, Banker draws on 0--5 and stands on 6--7.
+If Player stands:
 
-If Player draws a third card, Banker follows the standard third-card
-table:
+- Banker draws on totals 0–5.
+- Banker stands on totals 6–7.
 
-    Banker's total Banker draws when Player's third card is
-  ---------------- ------------------------------------------
-           0, 1, 2 Always
-                 3 Anything except 8
-                 4 2--7
-                 5 4--7
-                 6 6--7
-                 7 Never
+If Player draws a third card, Banker follows the standard third-card table:
 
-The dealer module implements these dealing rules. The settlement module
-compares the final hand totals.
+| Banker Total | Banker Draws When Player's Third Card Is |
+|---|---|
+| 0, 1, 2 | Always |
+| 3 | Anything except 8 |
+| 4 | 2–7 |
+| 5 | 4–7 |
+| 6 | 6–7 |
+| 7 | Never |
 
-## Settlement and payout defaults
+## Betting and Settlement
 
-`SettlementEngine` determines the winning side and evaluates the current
-bet. Its default profit multipliers are:
+The game separates betting operations from settlement calculations.
 
-  Bet               Profit on a win
-  -------- ------------------------
-  Player                        1:1
-  Banker     0.95:1 (5% commission)
-  Tie                           8:1
+### BettingEngine
 
-A Player or Banker bet is a push on a Tie, returning the original stake.
-A losing bet returns zero.
+Responsible for:
 
-The settlement result reports both `profit` and `returnedAmount`:
+- Maintaining the player's balance.
+- Accepting Player, Banker, and Tie bets.
+- Reserving the bet amount from the available balance.
+- Returning the stake when a bet is cleared.
+- Applying the final returned amount after settlement.
+- Preventing wagers that exceed the available balance.
 
--   `profit` is the net gain or loss.
--   `returnedAmount` is the stake plus winnings returned to the player.
-    It is zero for a losing bet.
+The default starting balance is:
 
-These are configurable defaults, not a claim that every casino uses the
-same payout schedule. Balance changes are intentionally left to the
-future `BettingEngine`; `SettlementEngine` only calculates and reports
-the result.
-
-## Engine integration
-
-The intended settlement usage is:
-
-``` javascript
-import { SettlementEngine } from './js/engine/SettlementEngine.js';
-
-const settlement = new SettlementEngine();
-const result = settlement.settleRound(gameState);
-
-console.log(result);
+```text
+₱10,000
 ```
 
-Call `settleRound()` only after the dealer has completed the dealing
-phases and the game is in `SETTLEMENT`. The method stores the result on
-`gameState.lastResult` and advances the phase to `ROUND_END`.
+### SettlementEngine
 
-A result has this general shape:
+Responsible for:
 
-``` javascript
-{
-    round: 1,
-    winner: 'player', // 'player', 'banker', or 'tie'
-    playerTotal: 7,
-    bankerTotal: 5,
-    bet: {
-        type: 'player',
-        amount: 100,
-        outcome: 'win',
-        profit: 100,
-        returnedAmount: 200
-    }
-}
-```
+- Calculating Player and Banker hand totals.
+- Determining the winning side.
+- Evaluating the selected bet.
+- Calculating profit and returned amounts.
 
-## Notes on card integrity
+Default payout multipliers:
 
-Each physical card in the multi-deck shoe should have a unique ID.
-Identical ranks and suits from different decks must not share an ID.
+| Bet | Profit on a Win |
+|---|---:|
+| Player | 1:1 |
+| Banker | 0.95:1 |
+| Tie | 8:1 |
 
-`GameState.validateCards()` is a development check that expects every
-card to be accounted for in the remaining deck, Player hand, Banker
-hand, or discard pile. If cards are temporarily held in another
-collection (for example, during an animation), include that collection
-in the integrity check so cards are not incorrectly reported as missing.
+A Player or Banker bet is a push when the result is a Tie, returning the original stake.
 
-## Contributing
+These payout defaults are configurable. The Banker payout currently includes a 5% commission, so the displayed table rules will need to be aligned with the chosen payout structure.
 
-This is a personal learning project. Suggestions, bug reports, and pull
-requests are welcome.
+## Fastjs Integration
 
-Before submitting a change, please:
+Fastjs (`jsfast`) is used to handle the interactive interface.
 
-1.  Keep game rules in the engine rather than in UI components.
-2.  Keep DOM rendering separate from card and game-state data.
-3.  Test phase transitions and card distribution after changing game
-    logic.
-4.  Verify that the shoe still accounts for every unique card.
+Current interface interactions include:
+
+- Selecting chip denominations.
+- Selecting Player, Banker, or Tie.
+- Updating the selected bet display.
+- Clearing betting selections.
+- Updating game status messages.
+- Handling the Deal Cards button.
+
+The next integration step is connecting these interface interactions to the actual BettingEngine and GameController.
+
+## Development Roadmap
+
+The development process follows these milestones:
+
+1. Establish the project structure and card engine.
+2. Implement deck creation, shuffling, and card integrity validation.
+3. Implement game phases and state management.
+4. Implement DealerCPU and Baccarat dealing rules.
+5. Implement SettlementEngine.
+6. Implement BettingEngine.
+7. Connect Fastjs interface interactions to the game engine.
+8. Implement GameController.
+9. Complete the full round lifecycle.
+10. Add card animations, sound effects, and round history.
+11. Improve offline support and consider native packaging.
+
+## Development Principles
+
+The project follows several architectural principles:
+
+1. Keep Baccarat rules inside the game engine.
+2. Keep DOM manipulation separate from game logic.
+3. Avoid placing betting calculations directly inside UI components.
+4. Maintain unique IDs for every physical card in the shoe.
+5. Use controlled game phases to prevent invalid operations.
+6. Keep modules independent and reusable.
+7. Test each engine module before integrating it with the interface.
+
+## Project Goal
+
+The goal is to create a lightweight, self-contained Baccarat game that can run locally in a browser without requiring a backend.
+
+The project also serves as a learning exercise in modular JavaScript architecture, game-state management, event-driven interfaces, and application development.
 
 ## License
 
-No license has been specified yet. Add a license file before granting
-permissions for others to use, modify, or redistribute the project.
+No license has been specified yet. Add a license file before granting permissions for others to use, modify, or redistribute this project.
