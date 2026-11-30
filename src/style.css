@@ -436,3 +436,16 @@ button {
         font-size: 17px;
     }
 }
+
+/* FASTJS INTERACTION STATES */
+
+.chip.is-selected {
+    transform: scale(1.1);
+    box-shadow: 0 0 0 3px var(--color-gold-light);
+}
+
+.bet-option.is-selected {
+    background: #294634;
+    border: 2px solid var(--color-gold-light);
+    box-shadow: 0 0 12px rgba(213, 180, 106, 0.35);
+}

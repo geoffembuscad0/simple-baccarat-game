@@ -1,29 +1,116 @@
 import './style.css';
 
-import { GameState } from './js/engine/GameState.js';
-import { DealerCPU } from './js/engine/DealerCPU.js';
-import { GAME_PHASES } from './js/engine/GamePhase.js';
+import { dom } from 'jsfast';
 
-const game = new GameState();
-const dealer = new DealerCPU();
+// Game interface elements
+const statusText = dom('#game-status-text');
+const selectedBetDisplay = dom('.selected-bet');
 
-// Initialize the game.
-game.initializeGame();
+const chipButtons = dom('.chip');
+const betButtons = dom('.bet-option');
 
-// Move from betting to dealing.
-game.transitionTo(GAME_PHASES.DEALING);
+const clearButton = dom('.clear-button');
+const dealButton = dom('.deal-button');
 
-// Execute the round's dealing phases.
-dealer.runRound(game);
+// Current betting selections
+let selectedChip = 0;
+let selectedBetType = null;
 
-// Display the results.
-console.log('PLAYER HAND:', game.playerHand);
-console.log('BANKER HAND:', game.bankerHand);
+// Validate required interface elements
+if (!statusText || !selectedBetDisplay) {
+    throw new Error('Required game interface elements were not found.');
+}
 
-console.log('PLAYER TOTAL:', dealer.getHandTotal(game.playerHand));
-console.log('BANKER TOTAL:', dealer.getHandTotal(game.bankerHand));
+// Convert chip label into a numeric value
+function getChipValue(label) {
+    const value = label.trim().toUpperCase();
 
-console.log('CURRENT PHASE:', game.getCurrentPhase());
+    if (value.endsWith('K')) {
+        return Number(value.replace('K', '')) * 1000;
+    }
 
-// Verify card integrity.
-console.log('CARD VALIDATION:', game.validateCards());
+    return Number(value);
+}
+
+// Update the betting display
+function updateBetDisplay() {
+    if (selectedChip > 0 && selectedBetType) {
+        const formattedAmount = selectedChip.toLocaleString('en-PH');
+
+        selectedBetDisplay.text(
+            `${selectedBetType.toUpperCase()}: ₱${formattedAmount}`
+        );
+
+        return;
+    }
+
+    selectedBetDisplay.text('BET: ₱0');
+}
+
+// Chip selection
+chipButtons?.each((chip) => {
+    chip.addEvent('click', (element) => {
+        chipButtons.removeClass('is-selected');
+
+        element.addClass('is-selected');
+
+        selectedChip = getChipValue(element.text());
+
+        updateBetDisplay();
+
+        console.log('Selected chip:', selectedChip);
+    });
+});
+
+// Bet selection
+betButtons?.each((button) => {
+    button.addEvent('click', (element) => {
+        betButtons.removeClass('is-selected');
+
+        element.addClass('is-selected');
+
+        const classes = element.getClass();
+
+        if (classes.includes('player-bet')) {
+            selectedBetType = 'player';
+        } else if (classes.includes('banker-bet')) {
+            selectedBetType = 'banker';
+        } else if (classes.includes('tie-bet')) {
+            selectedBetType = 'tie';
+        }
+
+        updateBetDisplay();
+
+        console.log('Selected bet:', selectedBetType);
+    });
+});
+
+// Clear betting selections
+clearButton?.addEvent('click', () => {
+    selectedChip = 0;
+    selectedBetType = null;
+
+    chipButtons?.removeClass('is-selected');
+    betButtons?.removeClass('is-selected');
+
+    updateBetDisplay();
+
+    statusText.text('PLACE YOUR BETS');
+
+    console.log('Betting selections cleared.');
+});
+
+// Deal button
+dealButton?.addEvent('click', () => {
+    if (!selectedChip || !selectedBetType) {
+        statusText.text('SELECT A CHIP AND BET FIRST');
+        return;
+    }
+
+    statusText.text('BET CONFIRMED - READY FOR DEALING');
+
+    console.log('Bet confirmation:', {
+        type: selectedBetType,
+        amount: selectedChip
+    });
+});
