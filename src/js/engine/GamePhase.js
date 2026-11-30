@@ -1,0 +1,39 @@
+export const GAME_PHASES = Object.freeze({
+    IDLE: 'IDLE',
+    BETTING: 'BETTING',
+    DEALING: 'DEALING',
+    PLAYER_TURN: 'PLAYER_TURN',
+    BANKER_TURN: 'BANKER_TURN',
+    SETTLEMENT: 'SETTLEMENT',
+    ROUND_END: 'ROUND_END'
+});
+
+export const PHASE_TRANSITIONS = {
+    [GAME_PHASES.IDLE]: [
+        GAME_PHASES.BETTING
+    ],
+
+    [GAME_PHASES.BETTING]: [
+        GAME_PHASES.DEALING
+    ],
+
+    [GAME_PHASES.DEALING]: [
+        GAME_PHASES.PLAYER_TURN
+    ],
+
+    [GAME_PHASES.PLAYER_TURN]: [
+        GAME_PHASES.BANKER_TURN
+    ],
+
+    [GAME_PHASES.BANKER_TURN]: [
+        GAME_PHASES.SETTLEMENT
+    ],
+
+    [GAME_PHASES.SETTLEMENT]: [
+        GAME_PHASES.ROUND_END
+    ],
+
+    [GAME_PHASES.ROUND_END]: [
+        GAME_PHASES.BETTING
+    ]
+};

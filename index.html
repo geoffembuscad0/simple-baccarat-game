@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#102b20">
+
+    <title>Baccarat Table</title>
+</head>
+<body>
+
+    <main class="game-container">
+
+        <!-- Header -->
+        <header class="game-header">
+            <div class="brand">
+                <span class="brand-icon">♠</span>
+                <h1>BACCARAT</h1>
+            </div>
+
+            <div class="balance">
+                <span class="balance-label">BALANCE</span>
+                <span class="balance-value">₱10,000</span>
+            </div>
+        </header>
+
+        <!-- Casino Table -->
+        <section class="casino-table">
+
+            <div class="table-inner">
+
+                <!-- Game Status -->
+                <div class="game-status">
+                    <span class="status-indicator"></span>
+                    <span>PLACE YOUR BETS</span>
+                </div>
+
+                <!-- Banker Area -->
+                <section class="hand-area banker-area">
+
+                    <div class="hand-heading">
+                        <h2>BANKER</h2>
+                        <span class="hand-score">0</span>
+                    </div>
+
+                    <div class="card-container">
+                        <div class="playing-card placeholder"></div>
+                        <div class="playing-card placeholder"></div>
+                        <div class="playing-card placeholder third-card"></div>
+                    </div>
+
+                </section>
+
+                <!-- Center Divider -->
+                <div class="table-divider">
+                    <span>VS</span>
+                </div>
+
+                <!-- Player Area -->
+                <section class="hand-area player-area">
+
+                    <div class="hand-heading">
+                        <h2>PLAYER</h2>
+                        <span class="hand-score">0</span>
+                    </div>
+
+                    <div class="card-container">
+                        <div class="playing-card placeholder"></div>
+                        <div class="playing-card placeholder"></div>
+                        <div class="playing-card placeholder third-card"></div>
+                    </div>
+
+                </section>
+
+            </div>
+
+            <!-- Table Footer -->
+            <div class="table-footer">
+                <span>NO COMMISSION BACCARAT</span>
+                <span>8 DECKS</span>
+            </div>
+
+        </section>
+
+        <!-- Betting Section -->
+        <section class="betting-section">
+
+            <div class="betting-heading">
+                <h3>PLACE YOUR BET</h3>
+                <span class="selected-bet">BET: ₱0</span>
+            </div>
+
+            <div class="betting-options">
+
+                <button class="bet-option player-bet">
+                    <span class="bet-title">PLAYER</span>
+                    <span class="bet-payout">1 : 1</span>
+                </button>
+
+                <button class="bet-option tie-bet">
+                    <span class="bet-title">TIE</span>
+                    <span class="bet-payout">8 : 1</span>
+                </button>
+
+                <button class="bet-option banker-bet">
+                    <span class="bet-title">BANKER</span>
+                    <span class="bet-payout">0.95 : 1</span>
+                </button>
+
+            </div>
+
+            <!-- Chip Selection -->
+            <div class="chip-section">
+
+                <span class="chip-label">SELECT CHIP</span>
+
+                <div class="chip-options">
+
+                    <button class="chip chip-10">10</button>
+                    <button class="chip chip-50">50</button>
+                    <button class="chip chip-100">100</button>
+                    <button class="chip chip-500">500</button>
+                    <button class="chip chip-1000">1K</button>
+
+                </div>
+
+            </div>
+
+            <!-- Game Controls -->
+            <div class="game-controls">
+                <button class="clear-button">CLEAR BET</button>
+                <button class="deal-button">DEAL CARDS</button>
+            </div>
+
+        </section>
+
+        <!-- Footer -->
+        <footer class="game-footer">
+            <span>GOOD LUCK!</span>
+            <span>PERSONAL BACCARAT TABLE</span>
+        </footer>
+
+    </main>
+
+    <script type="module" src="/src/main.js"></script>
+
+</body>
+</html>
