@@ -29,8 +29,6 @@ export class GameController {
         this.isBusy = true;
         this.animationController.lockControls();
 
-        let betPlaced = false;
-
         try {
             // Prepare the next round without resetting the shoe.
             if (this.gameState.phase === GAME_PHASES.ROUND_END) {
@@ -50,8 +48,6 @@ export class GameController {
                 betType,
                 betAmount
             );
-
-            betPlaced = true;
 
             await this.animationController.animateBalance(
                 this.ui.balanceElement,
@@ -135,21 +131,33 @@ export class GameController {
         } catch (error) {
             console.error('Round error:', error);
 
-            // Refund the wager if the round failed before settlement.
-            if (
-                betPlaced &&
-                this.bettingEngine.getPendingBet()
-            ) {
+            const pendingBet =
+                this.bettingEngine.getPendingBet();
+
+            // Only refund if the wager has not been settled.
+            if (pendingBet) {
                 const previousBalance =
                     this.bettingEngine.getBalance();
 
                 this.bettingEngine.clearBet(this.gameState);
 
-                await this.animationController.animateBalance(
-                    this.ui.balanceElement,
-                    previousBalance,
-                    this.bettingEngine.getBalance()
-                );
+                // Restore the game phase and preserve dealt cards.
+                this.gameState.abortRound();
+
+                try {
+                    await this.animationController.animateBalance(
+                        this.ui.balanceElement,
+                        previousBalance,
+                        this.bettingEngine.getBalance()
+                    );
+                } catch (animationError) {
+                    console.error(
+                        'Balance recovery animation failed:',
+                        animationError
+                    );
+                }
+
+                this.ui.resetTable();
             }
 
             this.ui.setStatus('ROUND ERROR - PLEASE TRY AGAIN');
