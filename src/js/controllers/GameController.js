@@ -1,0 +1,165 @@
+import { GAME_PHASES } from '../engine/GamePhase.js';
+
+export class GameController {
+    constructor({
+        gameState,
+        bettingEngine,
+        dealerCPU,
+        settlementEngine,
+        animationController,
+        cardView,
+        ui
+    }) {
+        this.gameState = gameState;
+        this.bettingEngine = bettingEngine;
+        this.dealerCPU = dealerCPU;
+        this.settlementEngine = settlementEngine;
+        this.animationController = animationController;
+        this.cardView = cardView;
+        this.ui = ui;
+
+        this.isBusy = false;
+    }
+
+    async playRound(betType, betAmount) {
+        if (this.isBusy) {
+            return null;
+        }
+
+        this.isBusy = true;
+        this.animationController.lockControls();
+
+        let betPlaced = false;
+
+        try {
+            // Prepare the next round without resetting the shoe.
+            if (this.gameState.phase === GAME_PHASES.ROUND_END) {
+                this.gameState.startNextRound();
+                this.ui.resetTable();
+            }
+
+            if (this.gameState.phase !== GAME_PHASES.BETTING) {
+                throw new Error('The game is not ready for betting.');
+            }
+
+            // Reserve the player's wager.
+            const previousBalance = this.bettingEngine.getBalance();
+
+            const placedBet = this.bettingEngine.placeBet(
+                this.gameState,
+                betType,
+                betAmount
+            );
+
+            betPlaced = true;
+
+            await this.animationController.animateBalance(
+                this.ui.balanceElement,
+                previousBalance,
+                placedBet.balance
+            );
+
+            // Begin dealing.
+            this.gameState.transitionTo(GAME_PHASES.DEALING);
+
+            this.ui.setStatus('DEALING CARDS');
+
+            // Render and animate every distributed card.
+            const onCardDealt = async (card, handName) => {
+                const cardElement =
+                    this.cardView.createCardElement(card);
+
+                const container =
+                    this.ui.getCardContainer(handName);
+
+                await this.animationController.animateCard(
+                    cardElement,
+                    container
+                );
+
+                this.ui.updateScores(
+                    this.gameState,
+                    this.dealerCPU
+                );
+            };
+
+            // Initial four cards.
+            await this.dealerCPU.dealInitialCards(
+                this.gameState,
+                onCardDealt
+            );
+
+            // Player third-card decision.
+            this.ui.setStatus('PLAYER TURN');
+
+            await this.dealerCPU.playPlayerTurn(
+                this.gameState,
+                onCardDealt
+            );
+
+            // Banker third-card decision.
+            this.ui.setStatus('BANKER TURN');
+
+            await this.dealerCPU.playBankerTurn(
+                this.gameState,
+                onCardDealt
+            );
+
+            // Calculate the result.
+            this.ui.setStatus('SETTLING ROUND');
+
+            const result = this.settlementEngine.settleRound(
+                this.gameState
+            );
+
+            // Apply the financial result.
+            const balanceBeforeSettlement =
+                this.bettingEngine.getBalance();
+
+            const finalBet = this.bettingEngine.settleBet(
+                this.gameState,
+                result
+            );
+
+            // Animate the final balance.
+            await this.animationController.animateBalance(
+                this.ui.balanceElement,
+                balanceBeforeSettlement,
+                finalBet.balance
+            );
+
+            this.ui.showResult(result, finalBet);
+
+            return result;
+
+        } catch (error) {
+            console.error('Round error:', error);
+
+            // Refund the wager if the round failed before settlement.
+            if (
+                betPlaced &&
+                this.bettingEngine.getPendingBet()
+            ) {
+                const previousBalance =
+                    this.bettingEngine.getBalance();
+
+                this.bettingEngine.clearBet(this.gameState);
+
+                await this.animationController.animateBalance(
+                    this.ui.balanceElement,
+                    previousBalance,
+                    this.bettingEngine.getBalance()
+                );
+            }
+
+            this.ui.setStatus('ROUND ERROR - PLEASE TRY AGAIN');
+
+            return null;
+
+        } finally {
+            this.animationController.unlockControls();
+
+            this.isBusy = false;
+        }
+    }
+}

@@ -1,4 +1,5 @@
 import { DeckManager } from './DeckManager.js';
+
 import {
     GAME_PHASES,
     PHASE_TRANSITIONS
@@ -13,10 +14,13 @@ export class GameState {
         this.discardPile = [];
 
         this.currentRound = 0;
+
         this.currentBet = {
             type: null,
             amount: 0
         };
+
+        this.lastResult = null;
         this.phase = GAME_PHASES.IDLE;
     }
 
@@ -27,13 +31,14 @@ export class GameState {
         this.bankerHand = [];
         this.discardPile = [];
 
-        this.currentRound = 0;
+        this.currentRound = 1;
 
         this.currentBet = {
             type: null,
             amount: 0
         };
 
+        this.lastResult = null;
         this.phase = GAME_PHASES.BETTING;
     }
 
@@ -52,11 +57,25 @@ export class GameState {
         };
     }
 
+    startNextRound() {
+        if (this.phase !== GAME_PHASES.ROUND_END) {
+            throw new Error(
+                'A new round can only start after the previous round ends.'
+            );
+        }
+
+        this.clearHands();
+
+        this.lastResult = null;
+        this.currentRound++;
+
+        this.transitionTo(GAME_PHASES.BETTING);
+    }
+
     getRemainingCards() {
         return this.deckManager.getRemainingCards();
     }
 
-    // Checks whether every card is accounted for and has a unique ID.
     validateCards() {
         const allCards = [
             ...this.deckManager.deck,
@@ -81,6 +100,7 @@ export class GameState {
                 uniqueIds.size === expectedCards
         };
     }
+
     transitionTo(nextPhase) {
         const allowedTransitions = PHASE_TRANSITIONS[this.phase];
 
