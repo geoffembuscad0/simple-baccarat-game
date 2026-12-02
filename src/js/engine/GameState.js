@@ -5,6 +5,10 @@ import {
     PHASE_TRANSITIONS
 } from './GamePhase.js';
 
+// Reshuffle before a round if fewer cards than this remain (cut-card behavior).
+// A single round never needs more than 6 cards.
+const CUT_CARD_THRESHOLD = 20;
+
 export class GameState {
     constructor() {
         this.deckManager = new DeckManager();
@@ -40,6 +44,32 @@ export class GameState {
 
         this.lastResult = null;
         this.phase = GAME_PHASES.BETTING;
+    }
+
+    // Rebuild and reshuffle the shoe when it runs low.
+    // Must only run between rounds, when no cards are in play.
+    // Returns true when a new shoe was created.
+    ensureShoeReady() {
+        if (this.playerHand.length > 0 || this.bankerHand.length > 0) {
+            throw new Error('Cannot reshuffle while cards are in play.');
+        }
+
+        if (this.deckManager.getRemainingCards() >= CUT_CARD_THRESHOLD) {
+            return false;
+        }
+
+        this.deckManager.resetDeck();
+        this.discardPile = [];
+
+        const validation = this.validateCards();
+
+        if (!validation.isValid) {
+            throw new Error('Card integrity check failed after reshuffle.');
+        }
+
+        console.log('New shoe shuffled.');
+
+        return true;
     }
 
     clearHands() {
