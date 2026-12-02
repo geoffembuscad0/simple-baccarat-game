@@ -1,0 +1,148 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+
+import { GameState } from '../src/js/engine/GameState.js';
+import { GAME_PHASES } from '../src/js/engine/GamePhase.js';
+
+describe('GameState - Initialization', () => {
+    it('should initialize the game in BETTING phase', () => {
+        const gameState = new GameState();
+
+        gameState.initializeGame();
+
+        assert.equal(gameState.phase, GAME_PHASES.BETTING);
+        assert.equal(gameState.currentRound, 1);
+    });
+
+    it('should contain 416 unique cards', () => {
+        const gameState = new GameState();
+
+        gameState.initializeGame();
+
+        const validation = gameState.validateCards();
+
+        assert.equal(validation.totalCards, 416);
+        assert.equal(validation.uniqueCards, 416);
+        assert.equal(validation.hasDuplicates, false);
+        assert.equal(validation.isValid, true);
+    });
+});
+
+describe('GameState - Phase Transitions', () => {
+    it('should allow the normal phase sequence', () => {
+        const gameState = new GameState();
+
+        gameState.initializeGame();
+
+        gameState.transitionTo(GAME_PHASES.DEALING);
+        gameState.transitionTo(GAME_PHASES.PLAYER_TURN);
+        gameState.transitionTo(GAME_PHASES.BANKER_TURN);
+        gameState.transitionTo(GAME_PHASES.SETTLEMENT);
+        gameState.transitionTo(GAME_PHASES.ROUND_END);
+
+        assert.equal(gameState.phase, GAME_PHASES.ROUND_END);
+    });
+
+    it('should reject an invalid phase transition', () => {
+        const gameState = new GameState();
+
+        gameState.initializeGame();
+
+        assert.throws(
+            () => gameState.transitionTo(GAME_PHASES.ROUND_END),
+            /Invalid phase transition/
+        );
+    });
+});
+
+describe('GameState - Round Management', () => {
+    it('should move hands into the discard pile', () => {
+        const gameState = new GameState();
+
+        gameState.initializeGame();
+
+        const playerCard = gameState.deckManager.drawCard();
+        const bankerCard = gameState.deckManager.drawCard();
+
+        gameState.playerHand.push(playerCard);
+        gameState.bankerHand.push(bankerCard);
+
+        gameState.clearHands();
+
+        assert.equal(gameState.playerHand.length, 0);
+        assert.equal(gameState.bankerHand.length, 0);
+        assert.equal(gameState.discardPile.length, 2);
+        assert.equal(gameState.validateCards().isValid, true);
+    });
+
+    it('should start the next round after ROUND_END', () => {
+        const gameState = new GameState();
+
+        gameState.initializeGame();
+
+        gameState.transitionTo(GAME_PHASES.DEALING);
+        gameState.transitionTo(GAME_PHASES.PLAYER_TURN);
+        gameState.transitionTo(GAME_PHASES.BANKER_TURN);
+        gameState.transitionTo(GAME_PHASES.SETTLEMENT);
+        gameState.transitionTo(GAME_PHASES.ROUND_END);
+
+        gameState.startNextRound();
+
+        assert.equal(gameState.currentRound, 2);
+        assert.equal(gameState.phase, GAME_PHASES.BETTING);
+    });
+
+    it('should reject starting a new round before ROUND_END', () => {
+        const gameState = new GameState();
+
+        gameState.initializeGame();
+
+        assert.throws(
+            () => gameState.startNextRound(),
+            /previous round ends/
+        );
+    });
+});
+
+describe('GameState - Error Recovery', () => {
+    it('should recover an interrupted round without losing cards', () => {
+        const gameState = new GameState();
+
+        gameState.initializeGame();
+
+        const playerCard = gameState.deckManager.drawCard();
+        const bankerCard = gameState.deckManager.drawCard();
+
+        gameState.playerHand.push(playerCard);
+        gameState.bankerHand.push(bankerCard);
+
+        gameState.transitionTo(GAME_PHASES.DEALING);
+
+        gameState.abortRound();
+
+        assert.equal(gameState.phase, GAME_PHASES.BETTING);
+        assert.equal(gameState.playerHand.length, 0);
+        assert.equal(gameState.bankerHand.length, 0);
+        assert.equal(gameState.discardPile.length, 2);
+
+        assert.equal(gameState.validateCards().isValid, true);
+    });
+
+    it('should clear the current bet during recovery', () => {
+        const gameState = new GameState();
+
+        gameState.initializeGame();
+
+        gameState.currentBet = {
+            type: 'player',
+            amount: 100
+        };
+
+        gameState.abortRound();
+
+        assert.deepEqual(
+            gameState.currentBet,
+            { type: null, amount: 0 }
+        );
+    });
+});

@@ -71,10 +71,19 @@ export class DeckManager {
     }
 
     // Draw multiple cards
+    // Draw multiple cards
     drawCards(amount = 1) {
 
+        if (!Number.isInteger(amount) || amount <= 0) {
+            throw new Error(
+                'Draw amount must be a positive integer.'
+            );
+        }
+
         if (amount > this.deck.length) {
-            throw new Error('Not enough cards remaining.');
+            throw new Error(
+                'Not enough cards remaining.'
+            );
         }
 
         const cards = [];

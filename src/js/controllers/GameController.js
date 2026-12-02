@@ -33,11 +33,15 @@ export class GameController {
             // Prepare the next round without resetting the shoe.
             if (this.gameState.phase === GAME_PHASES.ROUND_END) {
                 this.gameState.startNextRound();
-                this.ui.resetTable();
             }
 
             if (this.gameState.phase !== GAME_PHASES.BETTING) {
                 throw new Error('The game is not ready for betting.');
+            }
+
+            // Replace the discard-depleted shoe before any card is dealt.
+            if (this.gameState.ensureShoeReady()) {
+                this.ui.setStatus('SHUFFLING NEW SHOE');
             }
 
             // Reserve the player's wager.
@@ -54,6 +58,9 @@ export class GameController {
                 previousBalance,
                 placedBet.balance
             );
+
+            // Clear the previous round (and the initial placeholders).
+            this.ui.resetTable();
 
             // Begin dealing.
             this.gameState.transitionTo(GAME_PHASES.DEALING);
@@ -160,7 +167,11 @@ export class GameController {
                 this.ui.resetTable();
             }
 
-            this.ui.setStatus('ROUND ERROR - PLEASE TRY AGAIN');
+            this.ui.setStatus(
+                error.message === 'Insufficient balance.'
+                    ? 'INSUFFICIENT BALANCE'
+                    : 'ROUND ERROR - PLEASE TRY AGAIN'
+            );
 
             return null;
 
