@@ -253,4 +253,19 @@ describe('GameState - Shoe Management', () => {
         );
     });
 
+    it('should only allow shoe checks during BETTING phase', () => {
+
+        const gameState = new GameState();
+
+        gameState.initializeGame();
+
+        gameState.transitionTo(GAME_PHASES.DEALING);
+
+        assert.throws(
+            () => gameState.ensureShoeReady(),
+            /only be reshuffled during the betting phase/
+        );
+
+    });
+
 });
