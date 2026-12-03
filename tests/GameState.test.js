@@ -146,3 +146,126 @@ describe('GameState - Error Recovery', () => {
         );
     });
 });
+
+describe('GameState - Shoe Management', () => {
+
+    it('should not reshuffle when exactly 20 cards remain', () => {
+        const gameState = new GameState();
+
+        gameState.initializeGame();
+
+        const drawnCards =
+            gameState.deckManager.drawCards(396);
+
+        gameState.discardPile.push(...drawnCards);
+
+        const reshuffled = gameState.ensureShoeReady();
+
+        assert.equal(reshuffled, false);
+        assert.equal(gameState.deckManager.getRemainingCards(), 20);
+        assert.equal(gameState.discardPile.length, 396);
+        assert.equal(gameState.validateCards().isValid, true);
+    });
+
+    it('should reshuffle when fewer than 20 cards remain', () => {
+        const gameState = new GameState();
+
+        gameState.initializeGame();
+
+        const drawnCards =
+            gameState.deckManager.drawCards(397);
+
+        gameState.discardPile.push(...drawnCards);
+
+        const reshuffled = gameState.ensureShoeReady();
+
+        assert.equal(reshuffled, true);
+        assert.equal(gameState.deckManager.getRemainingCards(), 416);
+        assert.equal(gameState.discardPile.length, 0);
+        assert.equal(gameState.validateCards().isValid, true);
+    });
+
+    it('should not reshuffle while cards are in play', () => {
+        const gameState = new GameState();
+
+        gameState.initializeGame();
+
+        const card = gameState.deckManager.drawCard();
+
+        gameState.playerHand.push(card);
+
+        assert.throws(
+            () => gameState.ensureShoeReady(),
+            /Cannot reshuffle while cards are in play/
+        );
+    });
+
+});describe('GameState - Shoe Management', () => {
+
+    it('should not reshuffle when exactly 20 cards remain', () => {
+        const gameState = new GameState();
+
+        gameState.initializeGame();
+
+        const drawnCards =
+            gameState.deckManager.drawCards(396);
+
+        gameState.discardPile.push(...drawnCards);
+
+        const reshuffled = gameState.ensureShoeReady();
+
+        assert.equal(reshuffled, false);
+        assert.equal(gameState.deckManager.getRemainingCards(), 20);
+        assert.equal(gameState.discardPile.length, 396);
+        assert.equal(gameState.validateCards().isValid, true);
+    });
+
+    it('should reshuffle when fewer than 20 cards remain', () => {
+        const gameState = new GameState();
+
+        gameState.initializeGame();
+
+        const drawnCards =
+            gameState.deckManager.drawCards(397);
+
+        gameState.discardPile.push(...drawnCards);
+
+        const reshuffled = gameState.ensureShoeReady();
+
+        assert.equal(reshuffled, true);
+        assert.equal(gameState.deckManager.getRemainingCards(), 416);
+        assert.equal(gameState.discardPile.length, 0);
+        assert.equal(gameState.validateCards().isValid, true);
+    });
+
+    it('should not reshuffle while cards are in play', () => {
+        const gameState = new GameState();
+
+        gameState.initializeGame();
+
+        const card = gameState.deckManager.drawCard();
+
+        gameState.playerHand.push(card);
+
+        assert.throws(
+            () => gameState.ensureShoeReady(),
+            /Cannot reshuffle while cards are in play/
+        );
+    });
+
+    it('should only allow shoe checks during BETTING phase', () => {
+
+        const gameState = new GameState();
+
+        gameState.initializeGame();
+
+        gameState.transitionTo(GAME_PHASES.DEALING);
+
+        assert.throws(
+            () => gameState.ensureShoeReady(),
+            /only be reshuffled during the betting phase/
+        );
+
+    });
+
+});

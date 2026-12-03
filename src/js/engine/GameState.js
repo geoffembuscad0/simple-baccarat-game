@@ -50,21 +50,34 @@ export class GameState {
     // Must only run between rounds, when no cards are in play.
     // Returns true when a new shoe was created.
     ensureShoeReady() {
+        // Prevent shoe management during an active round.
+        if (this.phase !== GAME_PHASES.BETTING) {
+            throw new Error(
+                'Shoe can only be reshuffled during the betting phase.'
+            );
+        }
+        // Prevent reshuffling while cards are still in play.
         if (this.playerHand.length > 0 || this.bankerHand.length > 0) {
-            throw new Error('Cannot reshuffle while cards are in play.');
+            throw new Error(
+                'Cannot reshuffle while cards are in play.'
+            );
         }
 
+        // No need to reshuffle if enough cards remain.
         if (this.deckManager.getRemainingCards() >= CUT_CARD_THRESHOLD) {
             return false;
         }
 
+        // Rebuild and shuffle the shoe.
         this.deckManager.resetDeck();
         this.discardPile = [];
 
         const validation = this.validateCards();
 
         if (!validation.isValid) {
-            throw new Error('Card integrity check failed after reshuffle.');
+            throw new Error(
+                'Card integrity check failed after reshuffle.'
+            );
         }
 
         console.log('New shoe shuffled.');
