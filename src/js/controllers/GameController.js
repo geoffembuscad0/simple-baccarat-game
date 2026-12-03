@@ -18,18 +18,28 @@ export class GameController {
         this.cardView = cardView;
         this.ui = ui;
 
+        // Prevent multiple rounds from running simultaneously.
         this.isBusy = false;
     }
 
     async playRound(betType, betAmount) {
+        // Reject another round while the current one is processing.
         if (this.isBusy) {
             return null;
         }
 
         this.isBusy = true;
-        this.animationController.lockControls();
+
+        // Track whether control locking was attempted.
+        let controlsLocked = false;
 
         try {
+            // Lock controls before beginning the round.
+            // Mark them as locked first so cleanup is attempted
+            // even if lockControls() throws partway through.
+            controlsLocked = true;
+            this.animationController.lockControls();
+
             // Prepare the next round without resetting the shoe.
             if (this.gameState.phase === GAME_PHASES.ROUND_END) {
                 this.gameState.startNextRound();
@@ -39,7 +49,7 @@ export class GameController {
                 throw new Error('The game is not ready for betting.');
             }
 
-            // Replace the discard-depleted shoe before any card is dealt.
+            // Replace the discard-depleted shoe before dealing.
             if (this.gameState.ensureShoeReady()) {
                 this.ui.setStatus('SHUFFLING NEW SHOE');
             }
@@ -53,13 +63,14 @@ export class GameController {
                 betAmount
             );
 
+            // Wait for the balance animation before continuing.
             await this.animationController.animateBalance(
                 this.ui.balanceElement,
                 previousBalance,
                 placedBet.balance
             );
 
-            // Clear the previous round (and the initial placeholders).
+            // Clear the previous round from the presentation.
             this.ui.resetTable();
 
             // Begin dealing.
@@ -67,7 +78,7 @@ export class GameController {
 
             this.ui.setStatus('DEALING CARDS');
 
-            // Render and animate every distributed card.
+            // Handle the presentation of each dealt card.
             const onCardDealt = async (card, handName) => {
                 const cardElement =
                     this.cardView.createCardElement(card);
@@ -75,18 +86,20 @@ export class GameController {
                 const container =
                     this.ui.getCardContainer(handName);
 
+                // Preserve the sequential card animation.
                 await this.animationController.animateCard(
                     cardElement,
                     container
                 );
 
+                // Update scores after the card animation completes.
                 this.ui.updateScores(
                     this.gameState,
                     this.dealerCPU
                 );
             };
 
-            // Initial four cards.
+            // Deal the initial four cards.
             await this.dealerCPU.dealInitialCards(
                 this.gameState,
                 onCardDealt
@@ -108,7 +121,7 @@ export class GameController {
                 onCardDealt
             );
 
-            // Calculate the result.
+            // Calculate the round result.
             this.ui.setStatus('SETTLING ROUND');
 
             const result = this.settlementEngine.settleRound(
@@ -124,33 +137,73 @@ export class GameController {
                 result
             );
 
-            // Animate the final balance.
-            await this.animationController.animateBalance(
-                this.ui.balanceElement,
-                balanceBeforeSettlement,
-                finalBet.balance
-            );
+            /*
+             * IMPORTANT:
+             * At this point, the financial settlement is complete.
+             *
+             * Failures in subsequent animations or UI rendering
+             * must not refund the wager or undo the completed round.
+             */
 
-            this.ui.showResult(result, finalBet);
+            try {
+                await this.animationController.animateBalance(
+                    this.ui.balanceElement,
+                    balanceBeforeSettlement,
+                    finalBet.balance
+                );
+            } catch (animationError) {
+                console.error(
+                    'Final balance animation failed:',
+                    animationError
+                );
+            }
 
+            // Display the completed round.
+            try {
+                this.ui.showResult(result, finalBet);
+            } catch (presentationError) {
+                console.error(
+                    'Result presentation failed:',
+                    presentationError
+                );
+            }
+
+            // Return the actual engine result, even if presentation fails.
             return result;
 
         } catch (error) {
             console.error('Round error:', error);
 
+            // Check whether an unsettled wager still exists.
             const pendingBet =
                 this.bettingEngine.getPendingBet();
 
-            // Only refund if the wager has not been settled.
             if (pendingBet) {
                 const previousBalance =
                     this.bettingEngine.getBalance();
 
-                this.bettingEngine.clearBet(this.gameState);
+                // Refund the unsettled wager.
+                try {
+                    this.bettingEngine.clearBet(this.gameState);
+                } catch (refundError) {
+                    console.error(
+                        'Bet refund failed:',
+                        refundError
+                    );
+                }
 
-                // Restore the game phase and preserve dealt cards.
-                this.gameState.abortRound();
+                // Restore the game to a valid betting state.
+                try {
+                    this.gameState.abortRound();
+                } catch (recoveryError) {
+                    console.error(
+                        'Game state recovery failed:',
+                        recoveryError
+                    );
+                }
 
+                // Animate the refunded balance without allowing
+                // an animation failure to interrupt recovery.
                 try {
                     await this.animationController.animateBalance(
                         this.ui.balanceElement,
@@ -159,25 +212,52 @@ export class GameController {
                     );
                 } catch (animationError) {
                     console.error(
-                        'Balance recovery animation failed:',
+                        'Refund balance animation failed:',
                         animationError
                     );
                 }
 
-                this.ui.resetTable();
+                // Clear the failed round from the presentation.
+                try {
+                    this.ui.resetTable();
+                } catch (presentationError) {
+                    console.error(
+                        'Table reset failed:',
+                        presentationError
+                    );
+                }
             }
 
-            this.ui.setStatus(
-                error.message === 'Insufficient balance.'
-                    ? 'INSUFFICIENT BALANCE'
-                    : 'ROUND ERROR - PLEASE TRY AGAIN'
-            );
+            // Display an appropriate error message.
+            try {
+                this.ui.setStatus(
+                    error.message === 'Insufficient balance.'
+                        ? 'INSUFFICIENT BALANCE'
+                        : 'ROUND ERROR - PLEASE TRY AGAIN'
+                );
+            } catch (presentationError) {
+                console.error(
+                    'Error status presentation failed:',
+                    presentationError
+                );
+            }
 
             return null;
 
         } finally {
-            this.animationController.unlockControls();
+            // Always attempt to release the controls.
+            if (controlsLocked) {
+                try {
+                    this.animationController.unlockControls();
+                } catch (unlockError) {
+                    console.error(
+                        'Control unlocking failed:',
+                        unlockError
+                    );
+                }
+            }
 
+            // Always release the controller lock.
             this.isBusy = false;
         }
     }
