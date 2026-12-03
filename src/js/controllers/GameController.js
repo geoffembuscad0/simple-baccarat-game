@@ -64,11 +64,20 @@ export class GameController {
             );
 
             // Wait for the balance animation before continuing.
-            await this.animationController.animateBalance(
-                this.ui.balanceElement,
-                previousBalance,
-                placedBet.balance
-            );
+            try {
+                await this.animationController.animateBalance(
+                    this.ui.balanceElement,
+                    previousBalance,
+                    placedBet.balance
+                );
+            } catch (animationError) {
+                console.error(
+                    'Bet balance animation failed:',
+                    animationError
+                );
+
+                this.syncBalance();
+            }
 
             // Clear the previous round from the presentation.
             this.ui.resetTable();
@@ -156,6 +165,7 @@ export class GameController {
                     'Final balance animation failed:',
                     animationError
                 );
+                this.syncBalance();
             }
 
             // Display the completed round.
@@ -215,6 +225,7 @@ export class GameController {
                         'Refund balance animation failed:',
                         animationError
                     );
+                    this.syncBalance();
                 }
 
                 // Clear the failed round from the presentation.
@@ -259,6 +270,21 @@ export class GameController {
 
             // Always release the controller lock.
             this.isBusy = false;
+        }
+    }
+    syncBalance() {
+        const actualBalance = this.bettingEngine.getBalance();
+
+        try {
+            this.animationController.syncBalance(
+                this.ui.balanceElement,
+                actualBalance
+            );
+        } catch (error) {
+            console.error(
+                'Balance synchronization failed:',
+                error
+            );
         }
     }
 }

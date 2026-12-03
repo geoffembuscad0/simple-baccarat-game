@@ -267,5 +267,34 @@ describe('GameState - Shoe Management', () => {
         );
 
     });
+    it('should release the controller lock when locking controls fails', async () => {
+        const { dependencies } = createDependencies();
+
+        dependencies.animationController.lockControls = () => {
+            throw new Error('Control locking failed.');
+        };
+
+        const controller = new GameController(dependencies);
+
+        const result = await controller.playRound('player', 100);
+
+        assert.equal(result, null);
+        assert.equal(controller.isBusy, false);
+    });
+
+    it('should release the controller lock when unlocking controls fails', async () => {
+        const { dependencies } = createDependencies();
+
+        dependencies.animationController.unlockControls = () => {
+            throw new Error('Control unlocking failed.');
+        };
+
+        const controller = new GameController(dependencies);
+
+        const result = await controller.playRound('player', 100);
+
+        assert.equal(result, null);
+        assert.equal(controller.isBusy, false);
+    });
 
 });
