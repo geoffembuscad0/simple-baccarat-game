@@ -116,4 +116,14 @@ export class AnimationController {
             requestAnimationFrame(update);
         });
     }
+    syncBalance(element, balance) {
+        // Remove any animation state left by an interrupted transition.
+        element.classList.remove(
+            'balance-increase',
+            'balance-decrease'
+        );
+
+        // Immediately display the authoritative balance.
+        element.textContent = formatCurrency(balance);
+    }
 }
