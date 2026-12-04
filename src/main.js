@@ -102,17 +102,7 @@ const ui = {
     },
 
     showResult(result, finalBet) {
-        const winner = result.winner.toUpperCase();
-
-        let message = `${winner} WINS`;
-
-        if (finalBet.outcome === 'win') {
-            message += ` - YOU WIN ${formatCurrency(finalBet.profit)}`;
-        } else if (finalBet.outcome === 'loss') {
-            message += ' - BET LOST';
-        } else if (finalBet.outcome === 'push') {
-            message += ' - BET RETURNED';
-        }
+        const message = createResultMessage(result, finalBet);
 
         this.setStatus(message);
 
@@ -125,6 +115,38 @@ const ui = {
             'Card integrity:',
             gameState.validateCards()
         );
+    },
+
+    syncResult(result, finalBet) {
+        const message = createResultMessage(result, finalBet);
+
+        let synchronized = true;
+
+        // Synchronize the result status directly through the DOM.
+        try {
+            document.querySelector('#game-status-text').textContent = message;
+        } catch (error) {
+            synchronized = false;
+
+            console.error(
+                'Result status synchronization failed:',
+                error
+            );
+        }
+
+        // Restore the next-round button label.
+        try {
+            dealButton.textContent = 'NEXT ROUND';
+        } catch (error) {
+            synchronized = false;
+
+            console.error(
+                'Next-round button synchronization failed:',
+                error
+            );
+        }
+
+        return synchronized;
     }
 };
 
@@ -252,6 +274,25 @@ betButtons.forEach(button => {
         updateBetDisplay();
     });
 });
+
+// --------------------------------------------------
+// Create Result Message
+// --------------------------------------------------
+function createResultMessage(result, finalBet) {
+    const winner = result.winner.toUpperCase();
+
+    let message = `${winner} WINS`;
+
+    if (finalBet.outcome === 'win') {
+        message += ` - YOU WIN ${formatCurrency(finalBet.profit)}`;
+    } else if (finalBet.outcome === 'loss') {
+        message += ' - BET LOST';
+    } else if (finalBet.outcome === 'push') {
+        message += ' - BET RETURNED';
+    }
+
+    return message;
+}
 
 // --------------------------------------------------
 // CLEAR BET

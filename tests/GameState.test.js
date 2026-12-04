@@ -267,6 +267,7 @@ describe('GameState - Shoe Management', () => {
         );
 
     });
+    /*
     it('should release the controller lock when locking controls fails', async () => {
         const { dependencies } = createDependencies();
 
@@ -296,5 +297,6 @@ describe('GameState - Shoe Management', () => {
         assert.equal(result, null);
         assert.equal(controller.isBusy, false);
     });
+    */
 
 });

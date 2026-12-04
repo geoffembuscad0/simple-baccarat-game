@@ -176,6 +176,30 @@ export class GameController {
                     'Result presentation failed:',
                     presentationError
                 );
+                // Settlement is already complete.
+                // Never refund or abort a completed round because
+                // of a presentation failure.
+                try {
+                    const authoritativeResult =
+                        this.gameState.lastResult || result;
+
+                    const synchronized = this.ui.syncResult(
+                        authoritativeResult,
+                        finalBet
+                    );
+
+                    if (!synchronized) {
+                        console.error(
+                            'Result presentation could not be fully synchronized.'
+                        );
+                    }
+
+                } catch (syncError) {
+                    console.error(
+                        'Result synchronization failed:',
+                        syncError
+                    );
+                }
             }
 
             // Return the actual engine result, even if presentation fails.
