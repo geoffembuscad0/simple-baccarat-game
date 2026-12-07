@@ -603,6 +603,44 @@ button {
     filter: brightness(0.6);
 }
 
+/* FACE VISIBILITY
+   backface-visibility alone is unreliable while an ancestor is
+   fading or composited, so each face is also hidden explicitly.
+   Faces swap at the midpoint of the flip, when the card is edge-on. */
+
+.card-front,
+.card-back {
+    transition: visibility 0s linear;
+}
+
+/* Face-down: only the back is visible. */
+.dealt-card[data-state="entering"] .card-front,
+.dealt-card[data-state="dealt"] .card-front {
+    visibility: hidden;
+    transition-delay: 0s;
+}
+
+.dealt-card[data-state="entering"] .card-back,
+.dealt-card[data-state="dealt"] .card-back {
+    visibility: visible;
+    transition-delay: calc(var(--card-flip-duration) / 2);
+}
+
+/* Face-up: only the front is visible. */
+.dealt-card[data-state="revealed"] .card-front,
+.dealt-card[data-state="highlighted"] .card-front,
+.dealt-card[data-state="dimmed"] .card-front {
+    visibility: visible;
+    transition-delay: calc(var(--card-flip-duration) / 2);
+}
+
+.dealt-card[data-state="revealed"] .card-back,
+.dealt-card[data-state="highlighted"] .card-back,
+.dealt-card[data-state="dimmed"] .card-back {
+    visibility: hidden;
+    transition-delay: calc(var(--card-flip-duration) / 2);
+}
+
 /* BALANCE ANIMATION FEEDBACK */
 
 .balance-increase {
@@ -631,7 +669,9 @@ button {
 
 @media (prefers-reduced-motion: reduce) {
     .dealt-card,
-    .card-inner {
+    .card-inner,
+    .card-front,
+    .card-back {
         transition: none;
     }
 }
