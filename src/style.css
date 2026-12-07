@@ -9,6 +9,14 @@
     --color-text: #ffffff;
     --color-muted: #a5b5a9;
     --color-border: rgba(213, 180, 106, 0.45);
+
+    /* Card motion. Durations are overwritten by AnimationController
+       so they always match the JavaScript timing. */
+    --card-deal-duration: 380ms;
+    --card-flip-duration: 300ms;
+    --card-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --card-origin-x: 150px;
+    --card-origin-y: -180px;
 }
 
 * {
@@ -176,6 +184,8 @@ button {
     justify-content: center;
     gap: 9px;
     min-height: 108px;
+    /* Depth for the card flip. */
+    perspective: 800px;
 }
 
 /* CARD PLACEHOLDERS */
@@ -435,6 +445,11 @@ button {
     .brand h1 {
         font-size: 17px;
     }
+
+    :root {
+        --card-origin-x: 110px;
+        --card-origin-y: -150px;
+    }
 }
 
 /* FASTJS INTERACTION STATES */
@@ -450,15 +465,25 @@ button {
     box-shadow: 0 0 12px rgba(213, 180, 106, 0.35);
 }
 
-/* CARD APPEARANCE */
+/* ------------------------------------------------
+   CARDS
+   Structure: .dealt-card > .card-inner > .card-back + .card-front
+   The outer element handles movement; .card-inner handles the flip.
+   State is driven by [data-state], set by CardView/AnimationController.
+------------------------------------------------ */
 
 .dealt-card {
     position: relative;
     flex-shrink: 0;
-    background: linear-gradient(145deg, #ffffff, #e9e9e9);
-    border: 1px solid #d6d6d6;
-    overflow: hidden;
+    background: transparent;
+    border: none;
+    box-shadow: none;
     color: #171717;
+    will-change: transform, opacity;
+    transition:
+        transform var(--card-deal-duration) var(--card-ease),
+        opacity calc(var(--card-deal-duration) * 0.6) ease,
+        filter 250ms ease;
 }
 
 .red-card {
@@ -467,6 +492,44 @@ button {
 
 .black-card {
     color: #171717;
+}
+
+.card-inner {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    transition: transform var(--card-flip-duration) ease-in-out;
+}
+
+.card-face {
+    position: absolute;
+    inset: 0;
+    border-radius: 7px;
+    overflow: hidden;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    box-shadow: 2px 4px 10px rgba(0, 0, 0, 0.3);
+}
+
+.card-front {
+    background: linear-gradient(145deg, #ffffff, #e9e9e9);
+    border: 1px solid #d6d6d6;
+}
+
+.card-back {
+    transform: rotateY(180deg);
+    background:
+        repeating-linear-gradient(
+            45deg,
+            #153c2c,
+            #153c2c 5px,
+            #1b523b 5px,
+            #1b523b 10px
+        );
+    border: 2px solid var(--color-gold);
+    box-shadow:
+        inset 0 0 0 3px #153c2c,
+        2px 4px 10px rgba(0, 0, 0, 0.3);
 }
 
 .card-corner {
@@ -495,19 +558,49 @@ button {
     font-size: 32px;
 }
 
-/* CARD DISTRIBUTION ANIMATION */
-
-.card-entering {
+/* STATE: entering - at the shoe, hidden, face-down */
+.dealt-card[data-state="entering"] {
     opacity: 0;
-    transform: translateY(-25px) rotateY(90deg) scale(0.85);
+    transform:
+        translate(var(--card-origin-x), var(--card-origin-y))
+        rotate(-14deg)
+        scale(0.85);
 }
 
-.card-dealt {
+/* Face-down until revealed */
+.dealt-card[data-state="entering"] .card-inner,
+.dealt-card[data-state="dealt"] .card-inner {
+    transform: rotateY(180deg);
+}
+
+/* STATE: dealt, revealed, highlighted, dimmed - at rest */
+.dealt-card[data-state="dealt"],
+.dealt-card[data-state="revealed"],
+.dealt-card[data-state="highlighted"],
+.dealt-card[data-state="dimmed"] {
     opacity: 1;
-    transform: translateY(0) rotateY(0) scale(1);
-    transition:
-        opacity 580ms ease,
-        transform 580ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    transform: translate(0, 0) rotate(0) scale(1);
+}
+
+.dealt-card[data-state="revealed"] .card-inner,
+.dealt-card[data-state="highlighted"] .card-inner,
+.dealt-card[data-state="dimmed"] .card-inner {
+    transform: rotateY(0);
+}
+
+/* STATE: highlighted / dimmed (set by the caller) */
+.dealt-card[data-state="highlighted"] {
+    transform: translateY(-6px) scale(1.04);
+}
+
+.dealt-card[data-state="highlighted"] .card-front {
+    box-shadow:
+        0 0 0 2px var(--color-gold-light),
+        0 0 16px rgba(240, 217, 155, 0.55);
+}
+
+.dealt-card[data-state="dimmed"] {
+    filter: brightness(0.6);
 }
 
 /* BALANCE ANIMATION FEEDBACK */
@@ -532,4 +625,13 @@ button {
 .game-animating .bet-option,
 .game-animating .game-controls button {
     transition: opacity 150ms ease;
+}
+
+/* REDUCED MOTION */
+
+@media (prefers-reduced-motion: reduce) {
+    .dealt-card,
+    .card-inner {
+        transition: none;
+    }
 }
