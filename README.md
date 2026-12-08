@@ -1,187 +1,193 @@
 # Simple Baccarat Game
 
-A browser-based Baccarat game built with **Vanilla JavaScript, FastJS, and Vite**. The project focuses on creating a functional Baccarat experience with a modular game engine, clear separation of responsibilities, and smooth interface animations.
+A browser-based Baccarat game built with **JavaScript (ES Modules), FastJS, and Vite**. It is developed as a standalone web application first, with a modular game engine, predictable game-state transitions, and synchronized interface animations.
 
 ## Project Overview
 
-The game follows standard Baccarat rules, allowing the player to place wagers on Player, Banker, or Tie and play against an automated dealer.
-
-The project is being developed with an emphasis on maintainable architecture, predictable game-state transitions, and synchronized presentation.
+The player wagers on **Player**, **Banker**, or **Tie** and plays against an automated dealer. The dealer never makes random decisions: every draw follows Baccarat's fixed third-card rules.
 
 ### Core Architectural Principle
 
 > **The game engine owns the rules; the interface owns the presentation.**
 
-This principle guides the entire application:
-
-- The game engine manages game rules, phases, cards, betting validation, and settlement.
-- The game controller coordinates the game engine and interface.
-- The animation controller manages visual feedback and animations.
-- The interface displays the actual game state without maintaining a separate source of truth.
+- The **game engine** manages rules, phases, cards, betting validation, and settlement.
+- The **game controller** coordinates the engine and the interface.
+- The **animation controller** manages visual feedback and timing.
+- The **interface** displays the actual game state and never keeps a separate source of truth.
 
 ## Technology Stack
 
-- **JavaScript (ES Modules)** – Application logic and game engine.
-- **FastJS** – Interface utilities and DOM interaction.
-- **Vite** – Development server and production build.
-- **Node.js Test Runner** – Automated unit and integration testing.
+- **JavaScript (ES Modules)**: game engine and application logic.
+- **FastJS (`jsfast`)**: the interface framework going forward, used for DOM selection and interaction.
+- **Vite**: development server and production build.
+- **Node.js Test Runner**: automated unit and integration tests (`node --test`).
+
+## Game Rules
+
+### Card values
+
+| Cards | Points |
+| --- | --- |
+| Ace | 1 |
+| 2-9 | Face value |
+| 10, J, Q, K | 0 |
+
+A hand's total is the sum of its cards modulo 10. The game uses an **eight-deck shoe** (416 cards) with a Fisher-Yates shuffle. The shoe is reshuffled between rounds when fewer than 20 cards remain.
+
+### Dealing
+
+Cards are dealt Player, Banker, Player, Banker.
+
+- If either hand totals **8 or 9** (a natural), neither hand draws.
+- **Player** draws a third card on 0-5 and stands on 6-7.
+- **Banker** with no Player third card draws on 0-5 and stands on 6-7.
+- **Banker** after a Player third card follows the fixed tableau:
+
+| Banker total | Banker draws when the Player's third card is |
+| --- | --- |
+| 0-2 | Always |
+| 3 | Anything except 8 |
+| 4 | 2-7 |
+| 5 | 4-7 |
+| 6 | 6-7 |
+| 7 | Never (stands) |
+
+### Payouts
+
+| Bet | Payout | Notes |
+| --- | --- | --- |
+| Player | 1 : 1 | Returned on a Tie |
+| Banker | 0.95 : 1 | A 5% commission is deducted from the win. Returned on a Tie |
+| Tie | 8 : 1 | Loses when Player or Banker wins |
+
+All money values are rounded to two decimal places.
 
 ## Implemented Features
 
 ### Game Engine
 
 - Game initialization and state management.
-- Baccarat game phases and guarded phase transitions.
-- Eight-deck shoe management.
-- Card distribution and shoe integrity validation.
-- Automated Banker hand decisions following Baccarat rules.
-- Player and Banker hand evaluation.
-- Betting validation and wager reservation.
-- Round settlement and payout calculation.
+- Guarded phase transitions (`IDLE → BETTING → DEALING → PLAYER_TURN → BANKER_TURN → SETTLEMENT → ROUND_END`).
+- Eight-deck shoe with cut-card reshuffling and card-integrity validation.
+- Fixed-rule dealer (`DealerCPU`) for the initial deal and both third-card decisions.
+- Wager reservation, validation, and balance management (`BettingEngine`).
+- Round settlement and payout calculation (`SettlementEngine`).
+- Round recovery (`abortRound`) that preserves every dealt card.
 
 ### Game Controller
 
 - Coordinates the complete round lifecycle.
-- Prevents overlapping round execution.
-- Coordinates betting, dealing, player and Banker turns, and settlement.
-- Synchronizes game-engine operations with interface updates.
-- Handles presentation failures and attempts to recover the interface.
-- Maintains control locking during active rounds.
+- Prevents overlapping rounds and locks controls during play.
+- Never refunds or undoes a round once financial settlement is complete, even if presentation fails.
+- Refunds an unsettled wager and restores the betting state when a round fails before settlement.
 
 ### Animation and Interface
 
-- Sequential card-dealing animations.
-- Animated balance updates.
-- Betting controls and selected wager display.
-- Game status and result presentation.
-- Interface synchronization when certain animations or rendering operations fail.
+- Sequential card animation: slide from the shoe face-down, then flip face-up.
+- Animation timing defined once in JavaScript and published to CSS custom properties, so waits and transitions cannot drift apart.
+- Respects `prefers-reduced-motion`.
+- Animated balance updates with a final-value guarantee.
+- Chip and bet selection, status messages, and result display.
 
 ## Project Structure
 
 ```text
 simple-baccarat-game/
+├── public/
 ├── src/
 │   ├── js/
 │   │   ├── components/
 │   │   │   └── CardView.js
+│   │   ├── config/
+│   │   │   └── cardConfig.js
 │   │   ├── controllers/
 │   │   │   ├── AnimationController.js
 │   │   │   └── GameController.js
 │   │   └── engine/
 │   │       ├── BettingEngine.js
+│   │       ├── Card.js
 │   │       ├── DealerCPU.js
+│   │       ├── DeckManager.js
 │   │       ├── GamePhase.js
 │   │       ├── GameState.js
 │   │       └── SettlementEngine.js
-│   └── main.js
+│   ├── main.js
+│   └── style.css
 ├── tests/
-│   ├── GameController.test.js
-│   ├── GameState.test.js
-│   └── ...
 ├── index.html
 ├── package.json
 └── README.md
 ```
 
-*The structure above highlights the main application modules. Additional files may exist as development continues.*
+*The structure highlights the main modules. Additional files may exist as development continues.*
 
 ## Getting Started
 
 ### Requirements
 
-- Node.js
+- Node.js 20.19+ (or 22.12+), as required by Vite 8
 - npm
 
 ### Installation
 
-Clone the repository:
-
 ```bash
 git clone https://github.com/geoffembuscad0/simple-baccarat-game.git
-```
-
-Navigate into the project directory:
-
-```bash
 cd simple-baccarat-game
-```
-
-Install dependencies:
-
-```bash
 npm install
 ```
 
-### Run the Development Server
+### Commands
 
 ```bash
-npm run dev
-```
-
-Vite will provide a local development URL in the terminal.
-
-### Run Automated Tests
-
-```bash
-npm test
-```
-
-### Create a Production Build
-
-```bash
-npm run build
-```
-
-### Preview the Production Build
-
-```bash
-npm run preview
+npm run dev      # start the development server
+npm test         # run automated tests
+npm run build    # create a production build
+npm run preview  # preview the production build
 ```
 
 ## Development Roadmap
 
-The following areas represent the next stages of development.
+### Stage 2: Reliability and Integration
 
-### Stage 2 – Reliability and Integration
-
+- [ ] Fix recovery so `abortRound()` runs for any mid-round failure, not only when a bet is pending.
+- [ ] Restore the card placeholder slots when the table is reset between rounds.
+- [ ] Correct the "No Commission" table label (Banker pays 0.95 : 1) or implement the Banker-6 rule.
+- [ ] Consolidate hand-total logic into one shared helper used by the dealer, settlement, and interface.
+- [ ] Move shared utilities (such as currency formatting) out of `main.js` and `AnimationController.js`.
+- [ ] Remove direct `console.log` calls from the engine layer.
 - [ ] Complete failure-injection tests for presentation and animation failures.
-- [ ] Improve recovery when card animations or interface rendering fail.
 - [ ] Verify balance and wager consistency during error recovery.
-- [ ] Review and consolidate existing automated tests.
-- [ ] Refine FastJS integration where it improves interface development.
+- [ ] Remove leftover Vite template files.
 
-### Stage 3 – Game Experience
+### Stage 3: FastJS Migration and Game Experience
 
+- [ ] Split `main.js` into interface modules (table, betting panel, status) built on FastJS.
 - [ ] Improve the visual presentation of the Baccarat table.
-- [ ] Introduce additional animation and interaction refinements.
+- [ ] Add game history and round-result presentation.
 - [ ] Add optional sound effects.
-- [ ] Improve game history and round-result presentation.
+- [ ] Improve accessibility (live status announcements, keyboard use).
 
-### Stage 4 – Persistence and Production Readiness
+### Stage 4: Persistence and Production Readiness
 
-- [ ] Implement persistent player balance and game settings.
+- [ ] Persist player balance and game settings.
+- [ ] Add a rebuy or reset option when the balance runs out.
 - [ ] Improve application initialization and error handling.
 - [ ] Perform broader gameplay and regression testing.
-- [ ] Optimize the application for production.
+- [ ] Optimize the application for production (font loading, mobile viewport height).
 
 ## Development Philosophy
 
-This project prioritizes a few architectural principles:
-
-1. **Separation of concerns** – Game rules, coordination, and presentation should remain independent.
-2. **Single source of truth** – The game engine owns the actual game state.
-3. **Predictable state transitions** – Game phases should only change through valid operations.
-4. **Presentation synchronization** – The interface must reflect the actual game state, even when animations or rendering fail.
-5. **Controlled animations** – Visual effects must never determine game outcomes.
-6. **Testable logic** – Core game behavior should be testable independently of the browser interface.
-
-FastJS is used as the preferred interface utility where appropriate, while native JavaScript remains available when it provides a clearer or more reliable solution.
+1. **Separation of concerns**: rules, coordination, and presentation stay independent.
+2. **Single source of truth**: the game engine owns the actual game state.
+3. **Predictable state transitions**: phases change only through valid operations.
+4. **Presentation synchronization**: the interface reflects the real game state, even when animations or rendering fail.
+5. **Controlled animations**: visual effects never determine game outcomes.
+6. **Testable logic**: core behavior is testable without the browser interface.
+7. **Fixed-rule dealer**: dealer decisions come only from the Baccarat tableau, never from chance.
 
 ## Project Status
 
-The project has progressed beyond its initial foundation. The core Baccarat game engine, betting and settlement systems, game controller, and animated interface are integrated.
-
-Development is currently focused on improving reliability, testing failure scenarios, refining FastJS integration, and strengthening the overall player experience.
+The core engine, betting and settlement systems, game controller, and animated interface are integrated and playable. Development is focused on reliability fixes, the FastJS migration, and polishing the player experience.
 
 ---
 
